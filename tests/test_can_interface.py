@@ -1,5 +1,4 @@
 import pytest
-import can
 from unittest.mock import MagicMock, patch
 
 from canbus_visualizer.can_interface import CANInterface

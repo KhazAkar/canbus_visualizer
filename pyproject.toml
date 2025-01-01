@@ -1,4 +1,3 @@
-
 [project]
 name = "canbus-visualizer"
 version = "0.1.0"
@@ -7,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 authors = [
-    { name = "Your Name", email = "your.email@example.com" }
+    { name = "Damian Zaręba", email = "damianzrb@zohomail.eu" }
 ]
 keywords = ["can", "bus", "visualization", "automotive"]
 classifiers = [
