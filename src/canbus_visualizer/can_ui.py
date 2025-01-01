@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import QTimer
 
-from .can_interface import CANInterface
+from can_interface import CANInterface
 
 class CANDataVisualizerApp(QMainWindow):
     def __init__(self, channel: str = 'vcan0', interface: str = 'socketcan'):
