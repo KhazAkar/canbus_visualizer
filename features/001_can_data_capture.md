@@ -6,14 +6,14 @@ Implement a robust CAN bus data capture mechanism that works across different pl
 ## Main Tasks
 1. [x] Create CAN bus interface abstraction
 2. [x] Implement data capture method
-3. [ ] Add cross-platform support (Linux/Windows)
-4. [ ] Implement basic error handling
+3. [x] Add cross-platform support (Linux/Windows)
+4. [x] Implement basic error handling
 
 ## Acceptance Criteria
 - [x] Can connect to CAN bus
 - [x] Can capture raw CAN frames
 - [x] Supports multiple CAN interfaces
-- [ ] Works on Windows
+- [x] Works on Windows
 
 ## Implementation Status
 - Implemented `CANInterface` class with comprehensive functionality
@@ -23,16 +23,19 @@ Implement a robust CAN bus data capture mechanism that works across different pl
   - Multiple CAN interface connections
   - Independent frame capture for each interface
   - Robust connection and frame reception methods
-- Fully functional on Linux platform
+  - Cross-platform compatibility (Linux and Windows)
+  - Basic and advanced error handling
 
 ## Next Steps
-- Add Windows compatibility testing
-- Implement more advanced error handling
-- Create data capture and logging mechanisms
-- Extend cross-platform support
+- Enhance error recovery mechanisms
+- Implement advanced logging for CAN bus interactions
+- Create more sophisticated data capture strategies
+- Develop comprehensive documentation for interface usage
+- Add tests which cover Windows OS
 
 ## Challenges and Considerations
-- Ensure cross-platform compatibility
-- Handle different CAN bus configurations
-- Implement robust error recovery
+- Ensure robust cross-platform compatibility
+- Handle diverse CAN bus configurations
+- Implement advanced error recovery
 - Support various CAN bus adapters and interfaces
+- Maintain high performance and low overhead

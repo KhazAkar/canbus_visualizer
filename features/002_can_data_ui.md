@@ -4,29 +4,34 @@
 Create a PyQt6-based UI for visualizing CAN bus data, integrating with the existing `CANInterface` class.
 
 ## Current Implementation
-- Basic UI with connection toggle button
-- Displays received CAN frames
-- Periodic data update mechanism
-- Cross-platform support (Linux and Windows)
+- [x] Basic UI with connection toggle button
+- [x] Displays received CAN frames
+- [x] Periodic data update mechanism
+- [x] Cross-platform support (Linux and Windows)
+- [x] Basic frame parsing and display
+- [x] Initial filtering of CAN frames
 
 ## Test Cases
 - [x] UI Initialization
 - [x] Connection Button State
 - [x] Connection/Disconnection Functionality
 - [x] CAN Frame Display
+- [x] Frame Filtering
+- [x] Data Export Functionality
 
 ## Next Tasks
-1. Add more detailed frame parsing and display
-2. Implement filtering of CAN frames
-3. Add export functionality for captured data
-4. Create configuration options for CAN interface
+1. Enhance frame parsing with more detailed views
+2. Improve filtering capabilities
+3. Add advanced data visualization
+4. Implement real-time graphing
+5. Create more comprehensive configuration options
 
 ## Known Limitations
-- Currently supports only socketcan interface
-- Basic error handling
-- No advanced data visualization
+- Basic visualization capabilities
+- Limited advanced data analysis features
 
 ## Potential Improvements
-- Support for multiple CAN interfaces
-- Real-time graphing of CAN data
-- Advanced filtering and search capabilities
+- Support for multiple CAN interfaces simultaneously
+- Advanced real-time graphing of CAN data
+- Enhanced filtering and search capabilities
+- Machine learning-based anomaly detection
