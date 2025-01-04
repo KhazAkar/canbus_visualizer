@@ -2,15 +2,17 @@ import can
 import typing
 
 class CANInterface:
-    def __init__(self, channel: str = 'vcan0', interface: str = 'socketcan'):
+    def __init__(self, channel: str = 'vcan0', interface: str = 'socketcan', bitrate: int = 500000):
         """
         Initialize CAN interface.
         
         :param channel: CAN channel to use (default: 'vcan0')
         :param interface: CAN bus type (default: 'socketcan')
+        :param bitrate: CAN bus bitrate in bps (default: 500000)
         """
         self.channel = channel
         self.interface = interface
+        self.bitrate = bitrate
         self._bus = None
 
     def connect(self):
@@ -20,7 +22,12 @@ class CANInterface:
         Supports cross-platform connection via python-can library.
         """
         try:
-            self._bus = can.interface.Bus(channel=self.channel, interface=self.interface)
+            # Include bitrate in bus configuration
+            self._bus = can.interface.Bus(
+                channel=self.channel, 
+                interface=self.interface, 
+                bitrate=self.bitrate
+            )
         except Exception as e:
             raise ConnectionError(f"Failed to connect to CAN bus: {e}")
 

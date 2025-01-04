@@ -18,12 +18,13 @@ from PyQt6.QtCore import QTimer
 from canbus_visualizer.can_interface import CANInterface
 
 class CANDataVisualizerApp(QMainWindow):
-    def __init__(self, channel: str = 'vcan0', interface: str = 'socketcan'):
+    def __init__(self, channel: str = 'vcan0', interface: str = 'socketcan', bitrate: int = 500000):
         """
         Initialize the CAN Data Visualizer UI.
         
         :param channel: CAN channel to use (default: 'vcan0')
         :param interface: CAN bus type (default: 'socketcan')
+        :param bitrate: CAN bus bitrate in bps (default: 500000)
         """
         super().__init__()
         
@@ -57,8 +58,8 @@ class CANDataVisualizerApp(QMainWindow):
         # Add tabs to tab widget
         self.tab_widget.addTab(self.measurement_tab, "Measurement")
         
-        # Create CAN interface
-        self.can_interface = CANInterface(channel, interface)
+        # Create CAN interface with provided or default parameters
+        self.can_interface = CANInterface(channel, interface, bitrate)
         
         # Connect connection button
         self.connect_button.clicked.connect(self.toggle_connection)
@@ -88,28 +89,91 @@ class CANDataVisualizerApp(QMainWindow):
 
     def setup_settings_tab(self):
         """
-        Create the settings tab with backend discovery.
+        Create the settings tab with backend, interface, and baudrate selection.
         """
         # Create Settings Tab
         self.settings_tab = QWidget()
-        settings_layout = QVBoxLayout()
+        settings_layout = QFormLayout()
 
         # Backend Selection Dropdown
-        backend_label = QLabel("CAN Backend:")
         self.backend_dropdown = QComboBox()
         
         # Discover and populate available backends
         available_backends = self.discover_available_backends()
         self.backend_dropdown.addItems(available_backends)
-        
-        settings_layout.addWidget(backend_label)
-        settings_layout.addWidget(self.backend_dropdown)
+        settings_layout.addRow("CAN Backend:", self.backend_dropdown)
 
-        # Add more settings widgets as needed
-        settings_layout.addStretch(1)
+        # Interface Selection Dropdown
+        self.interface_dropdown = QComboBox()
+        # Populate with common CAN interfaces
+        default_interfaces = ['vcan0', 'can0', 'can1']
+        self.interface_dropdown.addItems(default_interfaces)
+        # Allow custom interface input
+        self.interface_dropdown.setEditable(True)
+        settings_layout.addRow("Interface:", self.interface_dropdown)
+
+        # Baudrate Selection Dropdown
+        self.baudrate_dropdown = QComboBox()
+        # Common CAN baudrates
+        baudrates = [
+            '10000',   # 10 kbps
+            '20000',   # 20 kbps
+            '50000',   # 50 kbps
+            '100000',  # 100 kbps
+            '125000',  # 125 kbps
+            '250000',  # 250 kbps
+            '500000',  # 500 kbps
+            '800000',  # 800 kbps
+            '1000000'  # 1 Mbps
+        ]
+        self.baudrate_dropdown.addItems(baudrates)
+        self.baudrate_dropdown.setCurrentText('500000')  # Default to 500 kbps
+        settings_layout.addRow("Baudrate (bps):", self.baudrate_dropdown)
+
+        # Apply Settings Button
+        self.apply_settings_button = QPushButton("Apply Settings")
+        self.apply_settings_button.clicked.connect(self.apply_settings)
+        settings_layout.addRow(self.apply_settings_button)
 
         self.settings_tab.setLayout(settings_layout)
         self.tab_widget.addTab(self.settings_tab, "Settings")
+
+    def apply_settings(self):
+        """
+        Apply selected settings to the CAN interface.
+        """
+        try:
+            # Get selected backend
+            backend = self.backend_dropdown.currentText()
+            
+            # Get selected interface (custom or from dropdown)
+            interface = self.interface_dropdown.currentText()
+            
+            # Get selected baudrate
+            baudrate = int(self.baudrate_dropdown.currentText())
+            
+            # Close existing connection if open
+            if self.can_interface.is_connected():
+                self.can_interface.close()
+                self.connect_button.setText("Connect")
+                self.update_timer.stop()
+            
+            # Recreate CAN interface with new settings
+            self.can_interface = CANInterface(
+                channel=interface, 
+                interface=backend, 
+                bitrate=baudrate
+            )
+            
+            # Update UI with confirmation
+            self.can_display.append(
+                f"Settings Updated:\n"
+                f"Backend: {backend}\n"
+                f"Interface: {interface}\n"
+                f"Baudrate: {baudrate} bps"
+            )
+        except Exception as e:
+            self.can_display.append(f"Error applying settings: {str(e)}")
 
     def toggle_connection(self):
         """
@@ -148,7 +212,7 @@ def main():
     Main entry point for the CAN Data Visualizer application.
     """
     app = QApplication(sys.argv)
-    window = CANDataVisualizerApp()
+    window = CANDataVisualizerApp()  # Uses default parameters
     window.show()
     sys.exit(app.exec())
 
