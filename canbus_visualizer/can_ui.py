@@ -250,27 +250,30 @@ class CANDataVisualizerApp(QMainWindow):
                 data_bitrate=data_bitrate
             )
             
+            # Create a popup to show the applied settings
+            settings_popup = QMessageBox()
+            settings_popup.setWindowTitle("CAN Interface Settings")
+            
+            # Compose settings message
+            settings_message = f"Backend: {backend}\nChannel: {channel}\nArbitration Bitrate: {bitrate} bps"
+            
+            # Add CAN FD details if enabled
+            if is_fd:
+                settings_message += f"\nCAN FD Enabled\nData Bitrate: {data_bitrate} bps"
+            
+            settings_popup.setText(settings_message)
+            settings_popup.setIcon(QMessageBox.Icon.Information)
+            settings_popup.exec()
+            
             # Existing connection logic
             self.connect_button.setChecked(False)
-            self.connect_button.setText("Connect")
-            
-            # Optional: Show success message
-            QMessageBox.information(
-                self, 
-                "Settings Applied", 
-                f"CAN Interface configured:\n"
-                f"Backend: {backend}\n"
-                f"Channel: {channel}\n"
-                f"Bitrate: {bitrate} bps\n"
-                f"CAN FD: {'Enabled' if is_fd else 'Disabled'}"
-            )
-        
         except Exception as e:
-            QMessageBox.critical(
-                self, 
-                "Configuration Error", 
-                f"Failed to apply settings: {str(e)}"
-            )
+            # Error handling for invalid settings
+            error_popup = QMessageBox()
+            error_popup.setWindowTitle("Error")
+            error_popup.setText(f"Failed to apply settings: {str(e)}")
+            error_popup.setIcon(QMessageBox.Icon.Critical)
+            error_popup.exec()
 
     def update_channel_dropdown(self, backend):
         """
