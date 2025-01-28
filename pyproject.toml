@@ -18,9 +18,10 @@ classifiers = [
 ]
 
 dependencies = [
-    "python-can>=4.0.0",
+    "python-can>=4.3.0",
     "PyQt6>=6.8.0",
-    "numpy>=1.22.0"
+    "pyqtgraph>=0.13.3",
+    "numpy>=1.26.3"
 ]
 
 [project.optional-dependencies]

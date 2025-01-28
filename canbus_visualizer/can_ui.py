@@ -1,6 +1,9 @@
 import sys
 import can
 import glob
+import os
+import pyqtgraph as pg
+import random
 from PyQt6.QtWidgets import (
     QApplication, 
     QMainWindow, 
@@ -14,7 +17,8 @@ from PyQt6.QtWidgets import (
     QFormLayout,
     QCheckBox,
     QHBoxLayout,
-    QMessageBox
+    QMessageBox,
+    QGridLayout
 )
 from PyQt6.QtCore import QTimer
 
@@ -61,8 +65,13 @@ class CANDataVisualizerApp(QMainWindow):
         # Create Settings Tab
         self.setup_settings_tab()
         
+        # Create Graphing Tab
+        self.setup_graphing_tab()
+        
         # Add tabs to tab widget
         self.tab_widget.addTab(self.measurement_tab, "Measurement")
+        self.tab_widget.addTab(self.settings_tab, "Settings")
+        self.tab_widget.addTab(self.graphing_tab, "Real-time Graphs")
         
         # Create CAN interface with provided or default parameters
         self.can_interface = CANInterface(channel, interface, bitrate)
@@ -74,6 +83,9 @@ class CANDataVisualizerApp(QMainWindow):
         self.update_timer = QTimer(self)
         self.update_timer.timeout.connect(self.update_can_data)
 
+        # Initialize graph data storage
+        self.graph_signals = {}
+        
     def discover_available_backends(self):
         """
         Dynamically discover available CAN bus backends using python-can library.
@@ -215,8 +227,42 @@ class CANDataVisualizerApp(QMainWindow):
         settings_layout.addRow(self.apply_settings_button)
 
         self.settings_tab.setLayout(settings_layout)
-        self.tab_widget.addTab(self.settings_tab, "Settings")
 
+    def setup_graphing_tab(self):
+        """
+        Create a tab for real-time graphing of CAN signals.
+        """
+        self.graphing_tab = QWidget()
+        graphing_layout = QGridLayout()
+        
+        # Create multiple graph plots
+        self.graph_plots = {}
+        graph_signals = ['RPM', 'Speed', 'Temperature', 'Voltage']
+        
+        for i, signal in enumerate(graph_signals):
+            plot_widget = pg.PlotWidget(title=f"{signal} Graph")
+            plot_widget.setLabel('left', signal)
+            plot_widget.setLabel('bottom', 'Time')
+            plot_widget.showGrid(x=True, y=True)
+            
+            # Create a curve for the signal
+            curve = plot_widget.plot(pen='y')
+            
+            # Store plot and curve
+            self.graph_plots[signal] = {
+                'widget': plot_widget,
+                'curve': curve,
+                'data_x': [],
+                'data_y': []
+            }
+            
+            # Add to grid layout
+            row = i // 2
+            col = i % 2
+            graphing_layout.addWidget(plot_widget, row, col)
+        
+        self.graphing_tab.setLayout(graphing_layout)
+    
     def toggle_can_fd_settings(self, state):
         """
         Toggle visibility of CAN FD data bitrate dropdown based on checkbox state.
@@ -324,27 +370,52 @@ class CANDataVisualizerApp(QMainWindow):
 
     def update_can_data(self):
         """
-        Periodically update CAN data display.
-        Handles receiving and displaying CAN frames.
+        Periodically update CAN data display and graph data.
         """
+        # Always update graph data with simulated values
+        for signal in ['RPM', 'Speed', 'Temperature', 'Voltage']:
+            value = random.uniform(0, 100)  # Simulated random value
+            self.update_graph_data(signal, value)
+
         # Only attempt to receive if connected
         if not self.can_interface.is_connected():
             return
 
         try:
-            # Receive frame with a short timeout
-            frame = self.can_interface.receive_frame(timeout=0.1)
+            # Attempt to receive a CAN frame
+            frame = self.can_interface.receive_frame()
             
-            # Display frame if received
             if frame:
-                frame_str = (
-                    f"ID: 0x{frame.arbitration_id:03X} "
-                    f"Data: {' '.join(f'{b:02X}' for b in frame.data)}"
-                )
+                # Display received frame
+                frame_str = f"ID: 0x{frame.arbitration_id:X}, Data: {' '.join([f'{b:02X}' for b in frame.data])}"
                 self.can_display.append(frame_str)
         except Exception as e:
             # Log any unexpected errors without breaking the update loop
             self.can_display.append(f"Error receiving CAN frame: {str(e)}")
+
+    def update_graph_data(self, signal, value):
+        """
+        Update graph data for a specific signal.
+        
+        :param signal: Name of the signal to update
+        :param value: Numeric value of the signal
+        """
+        if signal not in self.graph_plots:
+            return
+        
+        graph = self.graph_plots[signal]
+        
+        # Add new data point
+        graph['data_x'].append(len(graph['data_x']))
+        graph['data_y'].append(value)
+        
+        # Keep only last 100 data points
+        if len(graph['data_x']) > 100:
+            graph['data_x'] = graph['data_x'][-100:]
+            graph['data_y'] = graph['data_y'][-100:]
+        
+        # Update plot
+        graph['curve'].setData(graph['data_x'], graph['data_y'])
 
 def main():
     """
