@@ -22,11 +22,22 @@ Create a PyQt6-based UI for visualizing CAN bus data, integrating with the exist
 - [x] Real-time Signal Graphing
 
 ## Next Tasks
-1. Enhance frame parsing with more detailed views
+1. ~~Enhance frame parsing with more detailed views~~ (IN PROGRESS)
 2. Improve filtering capabilities
 3. Add advanced data visualization
 4. ~~Implement real-time graphing~~ (COMPLETED)
 5. Create more comprehensive configuration options
+
+## Detailed Frame Parsing Implementation
+- [x] Create `CANFrameParser` class
+- [x] Implement detailed frame parsing methods
+  - [x] Binary representation conversion
+  - [x] Hex representation conversion
+  - [x] ASCII representation conversion
+- [x] Add comprehensive test cases for different frame types
+  - [x] Standard frame parsing
+  - [x] Extended frame parsing
+  - [x] Empty frame handling
 
 ## Known Limitations
 - Basic visualization capabilities
