@@ -5,6 +5,7 @@ from typing import TypedDict, NotRequired
 from .config import (
     ChannelConfig, 
     BitRatePreset, 
+    BitTimingConfig,
     create_default_config
 )
 
@@ -23,13 +24,32 @@ class BusParams(TypedDict):
 class CANInterface:
     def __init__(
         self, 
-        channel_config: ChannelConfig | None = None
+        channel_config: ChannelConfig | None = None,
+        channel: str | None = None,
+        interface: str | None = None,
+        bitrate: int | None = None
     ) -> None:
         """
         Initialize CAN interface with comprehensive configuration.
         
         :param channel_config: Configuration for the CAN channel
+        :param channel: CAN channel to use (legacy support)
+        :param interface: CAN bus type (legacy support)
+        :param bitrate: CAN bus bitrate in bps (legacy support)
         """
+        # Legacy constructor support
+        if channel is not None or interface is not None or bitrate is not None:
+            if channel_config is not None:
+                raise ValueError("Cannot specify both channel_config and individual parameters")
+            
+            # Create a configuration from legacy parameters
+            channel_config = ChannelConfig(
+                name='legacy_config',
+                channel_id=channel or 'vcan0',
+                interface=interface or 'socketcan',
+                bit_timing=BitTimingConfig(bit_rate=bitrate or BitRatePreset.STANDARD_500K)
+            )
+        
         # Create a default configuration if none is provided
         if channel_config is None:
             channel_config = create_default_config().channels[0]

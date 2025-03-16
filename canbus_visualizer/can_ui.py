@@ -22,6 +22,10 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import QTimer
 
+from canbus_visualizer.config import (
+    ChannelConfig, 
+    BitTimingConfig
+)
 from canbus_visualizer.can_interface import CANInterface
 
 class CANDataVisualizerApp(QMainWindow):
@@ -34,6 +38,14 @@ class CANDataVisualizerApp(QMainWindow):
         :param bitrate: CAN bus bitrate in bps (default: 500000)
         """
         super().__init__()
+        
+        # Create ChannelConfig from input parameters
+        channel_config = ChannelConfig(
+            name='default_config',
+            channel_id=channel,
+            interface=interface,
+            bit_timing=BitTimingConfig(bit_rate=bitrate)
+        )
         
         # Set up window properties
         self.setWindowTitle("CAN Data Visualizer")
@@ -73,8 +85,8 @@ class CANDataVisualizerApp(QMainWindow):
         self.tab_widget.addTab(self.settings_tab, "Settings")
         self.tab_widget.addTab(self.graphing_tab, "Real-time Graphs")
         
-        # Create CAN interface with provided or default parameters
-        self.can_interface = CANInterface(channel, interface, bitrate)
+        # Create CAN interface with configuration
+        self.can_interface = CANInterface(channel_config=channel_config)
         
         # Connect connection button
         self.connect_button.clicked.connect(self.toggle_connection)
@@ -284,17 +296,22 @@ class CANDataVisualizerApp(QMainWindow):
 
         # New CAN FD settings
         is_fd = self.can_fd_checkbox.isChecked()
-        data_bitrate = int(self.data_bitrate_dropdown.currentText()) if is_fd else None
-
+        
         try:
-            # Update CANInterface with CAN FD parameters
-            self.can_interface = CANInterface(
-                interface=backend, 
-                channel=channel, 
-                bitrate=bitrate,
-                is_fd=is_fd,
-                data_bitrate=data_bitrate
+            # Create BitTimingConfig
+            bit_timing = BitTimingConfig(bit_rate=bitrate)
+            
+            # Create ChannelConfig with the selected settings
+            channel_config = ChannelConfig(
+                name='applied_config',
+                channel_id=channel,
+                interface=backend,
+                bit_timing=bit_timing,
+                is_fd=is_fd
             )
+            
+            # Update CANInterface with the new configuration
+            self.can_interface = CANInterface(channel_config=channel_config)
             
             # Create a popup to show the applied settings
             settings_popup = QMessageBox()
@@ -305,7 +322,7 @@ class CANDataVisualizerApp(QMainWindow):
             
             # Add CAN FD details if enabled
             if is_fd:
-                settings_message += f"\nCAN FD Enabled\nData Bitrate: {data_bitrate} bps"
+                settings_message += "\nCAN FD Enabled"
             
             settings_popup.setText(settings_message)
             settings_popup.setIcon(QMessageBox.Icon.Information)
