@@ -1,70 +1,98 @@
-import logging
-import typing
 import can
+from can import BusABC
+from typing import TypedDict, NotRequired
+
+from .config import (
+    ChannelConfig, 
+    BitRatePreset, 
+    create_default_config
+)
+
+class CANFilterDict(TypedDict):
+    can_id: int
+    can_mask: int
+    extended: bool
+
+class BusParams(TypedDict):
+    channel: str
+    interface: str
+    bitrate: int
+    fd: NotRequired[bool]
+    can_filters: NotRequired[list[CANFilterDict]]
 
 class CANInterface:
     def __init__(
         self, 
-        channel: str = 'vcan0', 
-        interface: str = None, 
-        bitrate: int = 500000,
-        is_fd: bool = False,
-        data_bitrate: int = None
-    ):
+        channel_config: ChannelConfig | None = None
+    ) -> None:
         """
-        Initialize CAN interface with optional CAN FD support.
+        Initialize CAN interface with comprehensive configuration.
         
-        :param channel: CAN channel to use (default: 'vcan0')
-        :param interface: CAN bus type (required, no auto-detection)
-        :param bitrate: Arbitration bitrate in bps (default: 500000)
-        :param is_fd: Enable CAN FD mode (default: False)
-        :param data_bitrate: CAN FD data bitrate in bps (only used when is_fd is True)
+        :param channel_config: Configuration for the CAN channel
         """
-        if interface is None:
+        # Create a default configuration if none is provided
+        if channel_config is None:
+            channel_config = create_default_config().channels[0]
+        
+        # Validate channel configuration
+        if not channel_config.interface:
             raise ValueError("Interface must be explicitly specified. No auto-detection available.")
         
-        # Validate CAN FD settings
-        if is_fd and data_bitrate is None:
-            raise ValueError("Data bitrate must be specified for CAN FD")
+        # Public attributes to match test expectations
+        self.channel: str = channel_config.channel_id or 'vcan0'
+        self.interface: str = str(channel_config.interface)
         
-        if data_bitrate is not None and not is_fd:
-            raise ValueError("Data bitrate can only be set for CAN FD")
+        # Private implementation details
+        self._channel_config: ChannelConfig = channel_config
+        self._is_fd: bool = channel_config.is_fd  # Use configuration's is_fd flag
         
-        if data_bitrate is not None and data_bitrate <= 0:
-            raise ValueError("Data bitrate must be positive")
+        # Bit timing configuration
+        bit_timing = channel_config.bit_timing
+        self._bitrate: int = (
+            bit_timing.bit_rate.value 
+            if isinstance(bit_timing.bit_rate, BitRatePreset) 
+            else int(bit_timing.bit_rate)
+        )
         
-        self.channel = channel
-        self.interface = interface
-        self.bitrate = bitrate
-        self.is_fd = is_fd
-        self.data_bitrate = data_bitrate
-        self._bus = None
+        # Additional configuration
+        self._data_bitrate: int | None = None
+        self._bus: BusABC | None = None
+        
+        # Optional filtering configuration
+        self._filter_ids: list[int] = channel_config.filter_ids
+        self._filter_extended: bool = channel_config.filter_extended
 
-    def connect(self):
+    def connect(self) -> None:
         """
-        Establish connection to CAN bus with optional CAN FD support.
+        Establish connection to CAN bus with comprehensive configuration support.
         
         Supports cross-platform connection via python-can library.
         Handles case where no interface is available.
         """
-        if self.interface == 'None':
+        if not self.interface:
             raise ConnectionError("No CAN interface available")
 
         try:
-            # Prepare bus parameters with CAN FD support
-            bus_params = {
-                'channel': self.channel, 
-                'interface': self.interface
+            # Prepare bus parameters with configuration support
+            bus_params: BusParams = {
+                'channel': str(self.channel), 
+                'interface': str(self.interface),
+                'bitrate': int(self._bitrate)
             }
             
-            # Only add bitrate if it's not the default
-            if self.bitrate != 500000:
-                bus_params['bitrate'] = self.bitrate
+            # Add filtering if configured
+            if self._filter_ids:
+                bus_params['can_filters'] = [
+                    {
+                        'can_id': int(can_id), 
+                        'can_mask': 0x7FF if not self._filter_extended else 0x1FFFFFFF,
+                        'extended': bool(self._filter_extended)
+                    } for can_id in self._filter_ids
+                ]
             
-            # Add CAN FD specific parameters
-            if self.is_fd:
+            # Add CAN FD specific parameters if needed
+            if self._is_fd:
                 bus_params['fd'] = True
-                bus_params['data_bitrate'] = self.data_bitrate
 
             self._bus = can.interface.Bus(**bus_params)
         except Exception as e:
@@ -76,44 +104,26 @@ class CANInterface:
         
         :return: Connection status
         """
-        # For testing purposes, check if _bus is not None or True
-        return self._bus is not None and self._bus is not False
+        return self._bus is not None
 
-    def receive_frame(self, timeout: float = 1.0) -> typing.Optional[can.Message]:
+    def receive_frame(self, timeout: float = 1.0) -> can.Message | None:
         """
         Receive a single CAN frame, with support for CAN FD.
         
-        :param timeout: Timeout in seconds
-        :return: Received CAN frame or None if no frame available
+        :param timeout: Timeout for frame reception
+        :return: Received CAN frame or None
         """
         if not self.is_connected():
             return None
-        
-        try:
-            frame = self._bus.recv(timeout)
-            
-            # If frame is None, return None
-            if frame is None:
-                return None
-            
-            # Enhance frame with CAN FD information
-            frame.is_fd = getattr(frame, 'is_fd', False)
-            frame.data_length = len(frame.data)
-            
-            return frame
-        except Exception as e:
-            logging.error(f"Error receiving CAN frame: {e}")
-            return None
 
-    def close(self):
-        """
-        Close CAN bus connection.
-        """
-        # For testing, handle boolean and None cases
-        if isinstance(self._bus, bool):
-            self._bus = None
-            return
+        assert self._bus is not None  # For type checking
+        frame = self._bus.recv(timeout)
+        return frame
 
-        if self._bus:
+    def close(self) -> None:
+        """
+        Close the CAN bus connection.
+        """
+        if self._bus is not None:
             self._bus.shutdown()
-            self._bus = None
+            self._bus = None  # Explicitly set to None to reset connection state

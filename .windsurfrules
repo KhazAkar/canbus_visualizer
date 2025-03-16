@@ -1,0 +1,8 @@
+# General rules
+
+1. Work is done in TDD fashion - write test first, then run the test. After seeing failure, implement the code in minimal way to just pass the test. After test passes, refactor the code.
+2. When working with python, uv from astral.sh is used for project setup (uv init), project execution (uv run) and python setup (uv python install/remove)
+2.1 uv venv setup uses `.venv` directory by default - stick to it.
+2.2 uv doesn't need to source `.venv/bin/activate` - it's enough to run uv commands in the project directory.
+3. Keep current project structure, main points and next tasks in dedicated folder, one for each feature. Project structure itself is exception from that rule.
+4. Write code which can be easily run across multiple OSes - focus on linux and windows. Main OS is Linux.
