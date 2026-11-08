@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "A visualization tool for CAN bus data"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "MIT"
+license = "GPL-3.0-or-later"
 authors = [
     { name = "Damian Zaręba", email = "damianzrb@zohomail.eu" }
 ]
@@ -12,7 +12,7 @@ keywords = ["can", "bus", "visualization", "automotive"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Programming Language :: Python :: 3.11",
     "Topic :: Software Development :: Embedded Systems"
 ]
